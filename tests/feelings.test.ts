@@ -55,7 +55,7 @@ test('panel defaults and formats match the reference', () => {
   assert.deepEqual(shown, [
     'Body spikes 0.85×', 'Colour flow 0.2×', 'Follow pointer on', 'Blink on',
     'Ball size 0.7×', 'Spike size 1.3×', 'Spike height 1×', 'Wave length 0.6', 'Spins 1',
-    'Head width 1.09×', 'Head height 1×',
+    'Head width 1.09×', 'Head height 1×', 'Spike motion 1×', 'Accents 1×',
   ]);
   assert.equal(formatParam('colourFlow', 2.1), '2.1×');
   assert.equal(formatParam('spikeHeight', 2.45), '2.45×');

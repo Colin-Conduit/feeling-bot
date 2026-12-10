@@ -19,3 +19,4 @@ const html: string = embedCode(normalizeConfig(config), 'react');
 const el = document.querySelector('feeling-bot');
 el?.openExport('json');
 void html;
+const m: import('../src/index.js').Params['spikeMotion'] = 1; void m;

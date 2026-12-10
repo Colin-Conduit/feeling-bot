@@ -100,3 +100,20 @@ test('embed code options cannot inject markup', () => {
   assert.match(html, /width:480px; height:480px/);
   assert.match(embedCode({}, 'react', { size: 99999 }), /width: 4096/);
 });
+
+test('spike motion and accents are clamped and colours checked', () => {
+  const f = sanitizeFeeling({
+    name: 'Loud',
+    spikes: { motion: { wave: 99, pulse: -1, bristle: 0.5, speed: 1e9 } },
+    accents: { color2: '#00ff00', orbit: 5, size: 0, extra: 1 },
+  });
+  assert.deepEqual(f.spikes.motion, { wave: 1.5, pulse: 0, bristle: 0.5, speed: 4 });
+  assert.equal(f.accents.orbit, 1);
+  assert.equal(f.accents.size, 0.3);
+  assert.equal(f.accents.color2, '#00ff00');
+  assert.ok(!('extra' in f.accents));
+  assert.throws(() => sanitizeFeeling({ name: 'x', accents: { color: 'red' } }), /hex colour/);
+  assert.throws(() => sanitizeFeeling({ name: 'x', accents: { halo: Number.NaN } }), /finite/);
+  assert.equal(coerceParam('spikeMotion', 9), 2);
+  assert.equal(coerceParam('accents', -3), 0);
+});

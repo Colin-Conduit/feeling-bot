@@ -1,48 +1,99 @@
 # Feeling Bot
 
-An animated WebGL bot with ten feelings. A bald, egg-shaped head on a slim
-neck, covered in a dense grid of tiny glowing bumps, with flowing colour fields,
-hair-fine spikes on its outline and flat glowing eyes. Press space and it
-shrinks into a jelly ball wearing a spinning band of spikes.
+An animated WebGL bot with ten feelings. Drop it into any web page or app,
+pick a feeling, and it changes colour, face, pose and spikes to match. Press
+space and its head shrinks into a spiky jelly ball while it "thinks".
 
-**[Live demo](https://colin-conduit.github.io/feeling-bot/)** · `npm install feeling-bot three`
+![Feeling Bot cycling through its ten feelings, turning into the ball and back, and changing sliders in the Controls panel](https://raw.githubusercontent.com/Colin-Conduit/feeling-bot/main/docs/demo.gif)
 
-![Feeling Bot: Calm, Listening, Angry and the thinking ball](https://raw.githubusercontent.com/Colin-Conduit/feeling-bot/main/docs/feelings.png)
+**[Live demo](https://colin-conduit.github.io/feeling-bot/)** ·
+[Demo video (MP4, 26 s)](https://raw.githubusercontent.com/Colin-Conduit/feeling-bot/main/docs/demo.mp4) ·
+`npm install feeling-bot three`
 
-Calm, Warm, Listening, Curious, Thinking, Unsure, Delighted, Startled, Angry and
-Deflated. Every feeling is plain data, so you can add your own.
+The feelings: **Calm, Warm, Listening, Curious, Thinking, Unsure, Delighted,
+Startled, Angry, Deflated.** Each one has its own colours, eyes, pose, moving
+spikes and particles (a halo, rising embers, sound rings, orbiting sparks and
+more). Every feeling is plain data, so you can add your own.
 
-- `three` is the only runtime dependency. No UI framework.
-- Use it as a function (`createFeelingBot`) or an element (`<feeling-bot>`).
-- Title, ← → arrows and the Controls panel are optional parts of the element.
-- Save a PNG or record an MP4/WebM clip straight from the page, ready for X.
-- Export any bot you design as ready-to-paste HTML, React or JavaScript, a
-  JSON config, or a sprite sheet of every feeling.
+## Quick start
 
-## Try it
+Paste this into any HTML page. Nothing to install:
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/npm/feeling-bot@latest/+esm"></script>
+
+<feeling-bot feeling="calm" style="display:block; width:480px; height:480px"></feeling-bot>
+```
+
+Change the feeling from your code:
+
+```js
+const el = document.querySelector('feeling-bot');
+el.bot.setFeeling('delighted');   // or 'angry', 3, ...
+el.bot.setThinking(true);         // head -> ball
+```
+
+With npm (React, Vue, Svelte, plain JS):
+
+```sh
+npm install feeling-bot three
+```
+
+```js
+import { createFeelingBot } from 'feeling-bot';
+
+const bot = createFeelingBot(document.querySelector('#stage'), { feeling: 'curious' });
+```
+
+To run the demo page yourself:
 
 ```sh
 git clone https://github.com/Colin-Conduit/feeling-bot.git && cd feeling-bot
 npm install
-npm run dev      # demo at http://localhost:5178
-npm run build    # static demo in dist/, library in dist/lib/
-npm run check   # tests, types and build
+npm run dev      # opens the demo at http://localhost:5178
 ```
 
-Keys on the demo page:
+## Controls
 
-| Key | Does |
+On the demo page (or any `<feeling-bot keyboard>`):
+
+| Do this | What happens |
 | --- | --- |
-| 1 … 9, 0 | Calm … Deflated |
-| ← → | previous / next feeling (wraps) |
-| Space | think it over: head ↔ ball |
-| C | show or hide Controls |
-| S | save a PNG |
-| R | record a 6 second clip |
-| E | export: embed code and config |
+| Press **1** to **9**, **0** | jump to Calm … Deflated |
+| Press **←** / **→**, or click the arrows under the name | previous / next feeling |
+| Press **Space** | think it over: the head turns into the ball, press again to come back |
+| Press **C**, or click **Controls** (top right) | open or close the Controls panel |
+| Press **E** | export this bot as code or a config file |
+| Press **S** | save a PNG |
+| Press **R** | record a 6 second clip (MP4 or WebM) |
+| Move the mouse | the bot looks at your pointer |
 
-Query strings preset the demo, for example
+The **Controls panel** has four groups of sliders. Changes show live:
+
+- **Feeling**: pick a feeling, think it over, how spiky the body is, how fast
+  the colours flow, pointer follow and blinking.
+- **Ball and spikes**: ball size, spike size and height, wave length and spin
+  speed of the ball's spike band.
+- **Shape**: head width and height, neck width, shoulder width.
+- **Motion and accents**: how much the spikes move (0 = still) and how many
+  particles float around the bot (0 = none).
+- **Export** (with the `export` attribute): embed code, download or import a
+  config, and a sprite sheet of every feeling.
+
+Preset the demo with a link, for example
 `?feeling=angry&controls=open&param-colour-flow=2.1` or `?feeling=delighted&thinking`.
+
+## What you get
+
+- `three` is the only runtime dependency. No UI framework.
+- Use it as an element (`<feeling-bot>`) or a function (`createFeelingBot`).
+- Title, ← → arrows and the Controls panel are optional parts of the element.
+- Save a PNG or record an MP4/WebM clip straight from the page, ready for X.
+- Export any bot you design as ready-to-paste HTML, React or JavaScript, a
+  JSON config, or a sprite sheet of every feeling.
+- TypeScript types included. Configs from strangers are validated before use.
+
+![All ten feelings](https://raw.githubusercontent.com/Colin-Conduit/feeling-bot/main/docs/feelings.png)
 
 ## Export a bot for your app
 
@@ -119,7 +170,7 @@ As an element (title, arrows and panel are opt-in):
 | `heading` | show the feeling name as a title (switches to page framing) |
 | `arrows` | ← → buttons under the title |
 | `controls` | add the Controls panel; `controls="closed"` starts it hidden with a small opener |
-| `keyboard` | page-wide shortcuts (1–0, arrows, space, C, S, R) |
+| `keyboard` | page-wide shortcuts (see Controls) |
 | `share` | Save PNG / Record clip in the panel, and the S and R keys |
 | `export` | Embed code, Download/Import config and Sprite sheet in the panel, and the E key |
 | `framing` | `page` (head right of centre, room for a title) or `portrait` (centred) |
@@ -193,6 +244,8 @@ Parameters (the Controls panel):
 | `headHeight` | Head height | 1× | 0.5–1.5 |
 | `neckWidth` | Neck width | 1× | 0.5–1.8 |
 | `shoulderWidth` | Shoulder width | 1× | 0.5–1.5 |
+| `spikeMotion` | Spike motion | 1× | 0–2 |
+| `accents` | Accents | 1× | 0–2 |
 
 ## Add a feeling
 
@@ -214,7 +267,8 @@ bot.addFeeling({
     dots: 0.2,
   },
   eyes: { width: 0.14, height: 0.08, lid: 0.1 },
-  spikes: { fuzz: 0.015 },
+  spikes: { fuzz: 0.015, motion: { wave: 0.2, pulse: 0.05, speed: 0.4 } },
+  accents: { color: '#9fb6d8', fall: 0.4 },
   pose: { pitch: 0.2, lift: -0.1, sway: 0.05, swaySpeed: 0.2 },
 });
 bot.setFeeling('sleepy');
@@ -229,7 +283,12 @@ bot.setFeeling('sleepy');
 - `spikes`: `fuzz` on the whole outline, plus `crown`, `jaw`, `neck` and
   `shoulders` regions (`length`, `density`, `thickness`), and `ball` for the
   ball form, and `beads` (0–1) for the round lobes under the chin (Deflated).
+- `spikes.motion`: `wave` (spikes sway like grass), `pulse` (they breathe
+  longer and shorter), `bristle` (quick twitches) and `speed`.
 - `pose`: `roll`, `pitch`, `yaw`, `lift`, `sway`, `wobble`, `bounce`, `tremble`.
+- `accents`: particles around the bot. Two colours (`color`, `color2`), a
+  0–1 amount for each kind (`orbit`, `sparkle`, `rings`, `rise`, `fall`,
+  `burst`, `halo`), plus `size` and `speed`.
 
 ## Security and CSP
 

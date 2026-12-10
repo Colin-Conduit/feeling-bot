@@ -13,7 +13,9 @@ export type ParamKey =
   | 'headWidth'
   | 'headHeight'
   | 'neckWidth'
-  | 'shoulderWidth';
+  | 'shoulderWidth'
+  | 'spikeMotion'
+  | 'accents';
 
 export type Params = {
   bodySpikes: number;
@@ -29,6 +31,8 @@ export type Params = {
   headHeight: number;
   neckWidth: number;
   shoulderWidth: number;
+  spikeMotion: number;
+  accents: number;
 };
 
 export type Vec3 = [number, number, number];
@@ -80,6 +84,8 @@ export interface FeelingShape {
     shoulders: { length: number; density: number; thickness: number };
     flicker: number;
     beads: number;
+    /** Living motion: wave bends spikes, pulse breathes their length, bristle makes them twitch. */
+    motion: { wave: number; pulse: number; bristle: number; speed: number };
   };
   pose: {
     roll: number;
@@ -91,6 +97,20 @@ export interface FeelingShape {
     wobble: number;
     bounce: number;
     tremble: number;
+  };
+  /** Particles around the bot. Each kind is 0 to 1. */
+  accents: {
+    color: string;
+    color2: string;
+    orbit: number;
+    sparkle: number;
+    rings: number;
+    rise: number;
+    fall: number;
+    burst: number;
+    halo: number;
+    size: number;
+    speed: number;
   };
 }
 

@@ -50,6 +50,24 @@ export const BASE_FEELING = {
     shoulders: { length: 0, density: 0.5, thickness: 1 },
     flicker: 0.05,
     beads: 0, // 0..1 round lobes hanging under the chin (Deflated)
+    // How the spikes move: wave bends them like hair in a breeze, pulse
+    // breathes their length, bristle makes them twitch, speed sets the tempo.
+    motion: { wave: 0.3, pulse: 0.08, bristle: 0, speed: 1 },
+  },
+  // Little pieces around the bot, each 0..1. They fade in and out as the
+  // feeling changes, and follow the head into the ball.
+  accents: {
+    color: '#ffffff',
+    color2: '#ffffff',
+    orbit: 0, // dots circling the head
+    sparkle: 0, // twinkling stars
+    rings: 0, // sound waves flowing in at the sides
+    rise: 0, // motes or embers floating up
+    fall: 0, // drops falling
+    burst: 0, // dashes shooting out
+    halo: 0, // a dotted ring behind the head
+    size: 1,
+    speed: 1,
   },
   pose: {
     roll: 0, // head tilt, radians (+ is counter-clockwise)
@@ -86,7 +104,8 @@ export const FEELINGS = [
       dots: 0.12,
     },
     eyes: { width: 0.13, height: 0.142, x: 0.32, y: 0.07 },
-    spikes: { fuzz: 0.022 },
+    accents: { color: '#6fcf3c', color2: '#e3a23f', halo: 0.6, sparkle: 0.12, speed: 0.6 },
+    spikes: { motion: { wave: 0.3, pulse: 0.1, speed: 0.6 }, fuzz: 0.022 },
   },
   {
     id: 'warm',
@@ -103,7 +122,8 @@ export const FEELINGS = [
       dots: 0.14,
     },
     eyes: { width: 0.165, height: 0.12, x: 0.31, y: 0.03, tilt: -0.06, lower: -0.55, lowerSlope: -0.25, glow: 0.8 },
-    spikes: { fuzz: 0.04 },
+    accents: { color: '#ffae4f', color2: '#ff7f8f', rise: 0.6, sparkle: 0.2, speed: 0.8 },
+    spikes: { motion: { wave: 0.35, pulse: 0.15, speed: 0.8 }, fuzz: 0.04 },
     pose: { roll: -0.04 },
   },
   {
@@ -121,7 +141,8 @@ export const FEELINGS = [
       dots: 0.22,
     },
     eyes: { width: 0.142, height: 0.195, x: 0.3, y: 0.02 },
-    spikes: { fuzz: 0.07, jitter: 0.35 },
+    accents: { color: '#2aa3ef', color2: '#7b6cff', rings: 0.95, speed: 1 },
+    spikes: { motion: { wave: 0.4, pulse: 0.22, speed: 1.2 }, fuzz: 0.07, jitter: 0.35 },
     pose: { pitch: -0.03 },
   },
   {
@@ -139,7 +160,8 @@ export const FEELINGS = [
       dots: 0.16,
     },
     eyes: { width: 0.145, height: 0.18, x: 0.31, y: 0.06, left: 0.78, right: 1.22 },
-    spikes: { fuzz: 0.04, neck: { length: 0.04, density: 0.6 }, shoulders: { length: 0.03, density: 0.6 } },
+    accents: { color: '#4fc236', color2: '#4f73ea', orbit: 0.5, sparkle: 0.3, speed: 1.2 },
+    spikes: { motion: { wave: 0.45, pulse: 0.1, speed: 1.1 }, fuzz: 0.04, neck: { length: 0.04, density: 0.6 }, shoulders: { length: 0.03, density: 0.6 } },
     pose: { roll: -0.16, yaw: 0.08, pitch: -0.03 },
   },
   {
@@ -157,7 +179,8 @@ export const FEELINGS = [
       dots: 0.15,
     },
     eyes: { width: 0.12, height: 0.14, x: 0.3, y: 0.08, gazeX: 0.1, gazeY: 0.1, lid: 0.62, lidSlope: 0.15 },
-    spikes: { fuzz: 0.03 },
+    accents: { color: '#6d62ff', color2: '#b0a6ff', orbit: 1, speed: 0.9 },
+    spikes: { motion: { wave: 0.3, pulse: 0.25, speed: 0.7 }, fuzz: 0.03 },
     pose: { roll: 0.07, yaw: 0.12, pitch: -0.08, sway: 0.06, swaySpeed: 0.28 },
   },
   {
@@ -176,7 +199,8 @@ export const FEELINGS = [
       dots: 0.15,
     },
     eyes: { width: 0.125, height: 0.135, x: 0.31, y: 0.05, left: 0.86, right: 1.06, lid: 0.55, lidSlope: 0.35, tilt: -0.1, gazeX: -0.05 },
-    spikes: { fuzz: 0.028 },
+    accents: { color: '#6f97e6', color2: '#a98ed6', fall: 0.3, orbit: 0.25, speed: 0.7, size: 0.9 },
+    spikes: { motion: { wave: 0.35, pulse: 0.06, bristle: 0.15, speed: 1.3 }, fuzz: 0.028 },
     pose: { roll: 0.13, yaw: -0.06, wobble: 0.05, sway: 0.03 },
   },
   {
@@ -194,7 +218,8 @@ export const FEELINGS = [
       dots: 0.12,
     },
     eyes: { width: 0.18, height: 0.165, x: 0.31, y: 0.07, lower: 0.02, lowerSlope: -0.35, smile: 0.35, tilt: 0.1, glow: 0.8 },
-    spikes: { fuzz: 0.035, ball: 0.1 },
+    accents: { color: '#ffbf00', color2: '#ff5c9c', sparkle: 1, rise: 0.3, speed: 1.3, size: 1.1 },
+    spikes: { motion: { wave: 0.6, pulse: 0.3, speed: 1.8 }, fuzz: 0.035, ball: 0.1 },
     pose: { roll: 0.03, bounce: 0.025 },
   },
   {
@@ -214,7 +239,9 @@ export const FEELINGS = [
       shade: 0.12,
     },
     eyes: { width: 0.2, height: 0.25, x: 0.3, y: 0.03, glow: 0.7 },
+    accents: { color: '#1f95f0', color2: '#5ccbff', burst: 1, sparkle: 0.15, speed: 1.4 },
     spikes: {
+      motion: { wave: 0.3, pulse: 0.2, bristle: 0.6, speed: 2.5 },
       fuzz: 0.075,
       jitter: 0.6,
       crown: { length: 0.85, density: 0.07, spread: 0.5, thickness: 1.8, lean: 0.35 },
@@ -241,7 +268,9 @@ export const FEELINGS = [
       shade: 0.25,
     },
     eyes: { width: 0.2, height: 0.165, x: 0.34, y: 0.0, lid: 0.1, lidSlope: -0.75, lower: -0.85, glow: 0.9 },
+    accents: { color: '#ff4a1c', color2: '#ffbf2e', rise: 0.95, burst: 0.25, speed: 1.6 },
     spikes: {
+      motion: { wave: 0.5, pulse: 0.25, bristle: 0.45, speed: 2.2 },
       fuzz: 0.03,
       crown: { length: 0.5, density: 0.13, spread: 0.55, thickness: 3.6, lean: 0.6 },
       jaw: { length: 0.32, density: 0.16, thickness: 2.4, lean: -0.3 },
@@ -268,7 +297,8 @@ export const FEELINGS = [
       shade: 0.3,
     },
     eyes: { width: 0.16, height: 0.15, x: 0.31, y: -0.07, lid: 0.18, lidSlope: 0.3, tilt: -0.12, glow: 0.75 },
-    spikes: { fuzz: 0.012, jitter: 0.3, beads: 1 },
+    accents: { color: '#5579ba', color2: '#8a9fc2', fall: 0.75, speed: 0.7 },
+    spikes: { motion: { wave: 0.2, pulse: 0.05, speed: 0.35 }, fuzz: 0.012, jitter: 0.3, beads: 1 },
     pose: { pitch: 0.36, lift: -0.24, roll: 0.06, sway: 0.02, swaySpeed: 0.25 },
   },
 ];
@@ -303,7 +333,7 @@ export function hexToRgb(hex) {
 }
 
 function colorsToRgb(v, key) {
-  if (typeof v === 'string' && (key === 'color' || key === 'base')) return hexToRgb(v);
+  if (typeof v === 'string' && (key === 'color' || key === 'color2' || key === 'base')) return hexToRgb(v);
   if (Array.isArray(v)) return v.map((x) => colorsToRgb(x));
   if (isObj(v)) {
     const out = {};
@@ -335,6 +365,9 @@ const LIMITS = {
   'spikes.shoulders.length': [0, 1.5], 'spikes.shoulders.density': [0, 1], 'spikes.shoulders.thickness': [0, 6],
   'pose.roll': [-1.6, 1.6], 'pose.pitch': [-1.6, 1.6], 'pose.yaw': [-1.6, 1.6], 'pose.lift': [-1, 1], 'pose.sway': [0, 0.5],
   'pose.swaySpeed': [0, 5], 'pose.wobble': [0, 0.5], 'pose.bounce': [0, 0.5], 'pose.tremble': [0, 0.05],
+  'spikes.motion.wave': [0, 1.5], 'spikes.motion.pulse': [0, 0.6], 'spikes.motion.bristle': [0, 1], 'spikes.motion.speed': [0, 4],
+  'accents.orbit': [0, 1], 'accents.sparkle': [0, 1], 'accents.rings': [0, 1], 'accents.rise': [0, 1], 'accents.fall': [0, 1],
+  'accents.burst': [0, 1], 'accents.halo': [0, 1], 'accents.size': [0.3, 3], 'accents.speed': [0, 4],
 };
 const MAX_TEXT = 48;
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -393,7 +426,7 @@ export function sanitizeFeeling(def) {
   const id = cleanId(def.id ?? name);
   if (!name || !id) throw new Error('feeling-bot: a feeling needs a name');
   const out = { id, name };
-  for (const k of ['colors', 'eyes', 'spikes', 'pose']) {
+  for (const k of ['colors', 'eyes', 'spikes', 'pose', 'accents']) {
     const v = sanitizeLike(BASE_FEELING[k], def[k], k);
     if (v !== undefined) out[k] = v;
   }

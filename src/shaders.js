@@ -114,6 +114,7 @@ uniform float uSpacing;
 uniform vec4 uFuzz;       // length, jitter, ball fuzz, body spikes slider
 uniform vec4 uBallSpikes; // spike size, spike height, wave length, spin angle
 uniform float uFlicker;
+uniform vec4 uMotion;     // wave, pulse, bristle, motion clock
 attribute vec4 aRand;
 varying vec3 vObj;
 varying vec3 vN;
@@ -123,6 +124,18 @@ void fbFrame(vec3 n, out vec3 t1, out vec3 t2) {
   vec3 up = abs(n.y) > 0.95 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
   t1 = normalize(cross(up, n));
   t2 = cross(n, t1);
+}
+
+// Spike motion. A slow wave rolls over the surface and bends the tips like
+// hair in a breeze; pulse breathes the length; bristle is a fast twitch.
+float fbMotionLen(vec3 p, vec4 r, float t) {
+  float pulse = 1.0 + uMotion.y * sin(uMotion.w * 3.0 + p.y * 4.0 + r.y * 2.0);
+  float bristle = 1.0 + uMotion.z * 0.8 * sin(t * 31.0 + r.y * 60.0) * sin(t * 17.0 + r.z * 30.0);
+  return max(0.0, pulse * bristle);
+}
+vec3 fbMotionBend(vec3 p, vec4 r, vec3 t1, vec3 t2) {
+  float ph = uMotion.w * 2.2 + dot(p, vec3(2.3, 1.7, 1.1)) + r.x * 1.2;
+  return (t1 * sin(ph) + t2 * 0.6 * cos(ph * 0.83 + 1.3)) * uMotion.x * 0.6;
 }
 `;
 
@@ -203,7 +216,9 @@ void main() {
   vec3 t1; vec3 t2;
   fbFrame(dir, t1, t2);
   float h = position.y;
-  vec3 p = base - n * 0.004 + dir * h * len + (t1 * position.x + t2 * position.z) * rad * (1.0 - h);
+  len *= fbMotionLen(base, r, uTime);
+  vec3 bend = fbMotionBend(base, r, t1, t2) * h * h * len;
+  vec3 p = base - n * 0.004 + dir * h * len + bend + (t1 * position.x + t2 * position.z) * rad * (1.0 - h);
 
   vObj = base;
   vH = h * fbSs(0.0, 0.01, len);
@@ -291,7 +306,9 @@ void main() {
   vec3 t1; vec3 t2;
   fbFrame(dir, t1, t2);
   float h = position.y;
-  vec3 p = base - n * 0.004 + dir * h * len + (t1 * position.x + t2 * position.z) * rad * (1.0 - h);
+  len *= fbMotionLen(aPos, r, uTime);
+  vec3 bend = fbMotionBend(aPos, r, t1, t2) * h * h * len;
+  vec3 p = base - n * 0.004 + dir * h * len + bend + (t1 * position.x + t2 * position.z) * rad * (1.0 - h);
   vObj = aPos;
   vH = h;
   vN = normalize(normalMatrix * n);
@@ -386,5 +403,135 @@ varying vec3 vN;
 void main() {
   vec3 c = fbShade(fbPalette(vObj), normalize(vN));
   gl_FragColor = vec4(mix(c, vec3(1.0), 0.06), 1.0);
+}`,
+};
+
+export const ACCENT_KINDS = 7; // orbit, sparkle, rings, rise, fall, burst, halo
+export const ACCENT_PER_KIND = 48;
+
+export const accents = {
+  vertex: /* glsl */ `
+${COMMON}
+#define TAU 6.2831853
+uniform vec4 uAccA;   // orbit, sparkle, rings, rise
+uniform vec4 uAccB;   // fall, burst, halo, size
+uniform vec4 uAccC;   // clock, scale (head 1, ball smaller), overall amount, pixel scale
+attribute float aKind;
+attribute float aIdx;   // 0..1 within its kind
+attribute vec4 aSeed;
+varying float vAlpha;
+varying float vMix;
+varying float vKind;
+varying float vStretch;
+
+void main() {
+  float t = uAccC.x;
+  float k = aKind;
+  vec4 s = aSeed;
+  vec3 p = vec3(0.0);
+  float a = 0.0;
+  float size = 0.05;
+  vMix = s.w;
+  vStretch = 1.0;
+
+  if (k < 0.5) {
+    // orbit: three dots with fading trails, on tilted loops
+    float body = floor(aIdx * 3.0);
+    float j = fract(aIdx * 3.0) * 16.0;
+    float ang = t * 1.3 + body * TAU / 3.0 - j * 0.07;
+    vec3 q = vec3(cos(ang) * 1.3, sin(ang) * 0.22, sin(ang) * 0.75);
+    float tilt = 0.32 + body * 0.18;
+    p = vec3(q.x, q.y * cos(tilt) - q.x * sin(tilt) * 0.25 + 0.15, q.z);
+    a = (1.0 - j / 16.0) * uAccA.x;
+    size = mix(0.075, 0.018, j / 16.0);
+    vMix = j / 16.0;
+  } else if (k < 1.5) {
+    // sparkle: stars that twinkle in a loose shell
+    float ph = fract(t * 0.45 * (0.6 + s.x) + s.y);
+    float th = s.z * TAU;
+    float y = s.x * 2.4 - 1.1;
+    float rr = 1.05 + 0.55 * s.w;
+    p = vec3(cos(th) * rr, y * 0.9 + 0.1, sin(th) * rr * 0.6);
+    a = pow(sin(3.14159 * ph), 3.0) * uAccA.y;
+    size = 0.06 + 0.07 * s.w * sin(3.14159 * ph);
+    vKind = 1.0;
+  } else if (k < 2.5) {
+    // rings: sound waves flowing in toward the sides of the head
+    float side = aIdx < 0.5 ? -1.0 : 1.0;
+    float ring = floor(fract(aIdx * 2.0) * 3.0);
+    float dot_ = fract(fract(aIdx * 2.0) * 3.0) * 8.0;
+    float ph = fract(t * 0.55 + ring / 3.0);
+    float r = 1.2 - ph * 0.85;
+    float an = (dot_ / 7.0 - 0.5) * 1.6;
+    p = vec3(side * (0.55 + cos(an) * r), 0.05 + sin(an) * r, 0.1);
+    a = sin(3.14159 * ph) * uAccA.z;
+    size = 0.045;
+  } else if (k < 3.5) {
+    // rise: motes or embers floating up and away
+    float ph = fract(t * 0.32 * (0.7 + 0.6 * s.w) + s.z);
+    float x = (s.x * 2.0 - 1.0) * 1.0;
+    p = vec3(x + 0.1 * sin(t * 2.6 + s.y * 9.0), -0.5 + ph * 2.6, (s.y * 2.0 - 1.0) * 0.55);
+    p.x *= 0.7 + 0.5 * ph;
+    a = sin(3.14159 * ph) * uAccA.w;
+    size = mix(0.075, 0.025, ph);
+    vMix = ph;
+  } else if (k < 4.5) {
+    // fall: drops falling past the head
+    float ph = fract(t * 0.45 * (0.8 + 0.4 * s.x) + s.y);
+    float side = s.z < 0.5 ? -1.0 : 1.0;
+    p = vec3(side * (0.75 + 0.5 * s.w), 1.5 - ph * 3.4, (s.x * 2.0 - 1.0) * 0.4);
+    a = smoothstep(0.0, 0.15, ph) * (1.0 - smoothstep(0.75, 1.0, ph)) * uAccB.x;
+    size = 0.05;
+    vStretch = 2.2;
+  } else if (k < 5.5) {
+    // burst: dashes shooting out from the head together
+    float ray = floor(aIdx * 16.0);
+    float j = fract(aIdx * 16.0) * 3.0;
+    float ph = fract(t * 0.8);
+    float an = ray / 16.0 * TAU + 0.2 * sin(ray * 7.0);
+    float r = 1.05 + ph * 0.9 + j * 0.07;
+    p = vec3(cos(an) * r * 0.85, sin(an) * r + 0.1, 0.2);
+    a = (1.0 - ph) * smoothstep(0.0, 0.08, ph) * uAccB.y;
+    size = 0.045;
+  } else {
+    // halo: a dotted ring behind the head that breathes
+    float an = aIdx * TAU + t * 0.15;
+    float r = 1.28 + 0.05 * sin(t * 1.2);
+    p = vec3(cos(an) * r * 0.92, sin(an) * r + 0.12, -0.45);
+    a = (0.55 + 0.45 * sin(t * 1.2 + an * 3.0)) * uAccB.z;
+    size = 0.04;
+  }
+
+  p *= uAccC.y;
+  a *= uAccC.z;
+  vAlpha = clamp(a, 0.0, 1.0);
+  vKind = k;
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = vAlpha < 0.003 ? 0.0 : 1.9 * size * uAccB.w * uAccC.y * uAccC.w / -mv.z;
+}`,
+  fragment: /* glsl */ `
+uniform vec3 uAccColor;
+uniform vec3 uAccColor2;
+varying float vAlpha;
+varying float vMix;
+varying float vKind;
+varying float vStretch;
+void main() {
+  vec2 q = gl_PointCoord * 2.0 - 1.0;
+  q.x *= vStretch;
+  float d = length(q);
+  float shape = 1.0 - smoothstep(0.55, 1.0, d);
+  if (vKind > 0.5 && vKind < 1.5) {
+    // a four-point star
+    float star = max(1.0 - smoothstep(0.0, 0.16, abs(q.x)) * 1.0, 1.0 - smoothstep(0.0, 0.16, abs(q.y)));
+    shape = max(shape * 0.55, star * (1.0 - smoothstep(0.5, 1.0, d)));
+  }
+  float core = 1.0 - smoothstep(0.0, 0.45, d);
+  vec3 c = mix(uAccColor, uAccColor2, vMix);
+  c = mix(c, vec3(1.0), core * (vKind > 0.5 && vKind < 1.5 ? 0.3 : 0.1));
+  float alpha = shape * vAlpha;
+  if (alpha < 0.01) discard;
+  gl_FragColor = vec4(c, alpha);
 }`,
 };

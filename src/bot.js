@@ -104,6 +104,26 @@ function rng(seed) {
   };
 }
 
+/** Points for the accents: every kind gets the same number of slots. */
+function accentGeometry() {
+  const n = S.ACCENT_KINDS * S.ACCENT_PER_KIND;
+  const kind = new Float32Array(n);
+  const idx = new Float32Array(n);
+  const seed = new Float32Array(n * 4);
+  const r = rng(7);
+  for (let i = 0; i < n; i++) {
+    kind[i] = Math.floor(i / S.ACCENT_PER_KIND);
+    idx[i] = (i % S.ACCENT_PER_KIND) / S.ACCENT_PER_KIND;
+    for (let j = 0; j < 4; j++) seed[i * 4 + j] = r();
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  g.setAttribute('aKind', new THREE.BufferAttribute(kind, 1));
+  g.setAttribute('aIdx', new THREE.BufferAttribute(idx, 1));
+  g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
+  return g;
+}
+
 /** A unit cone: base ring at y=0 (radius 1), tip at y=1. */
 function coneGeometry(segments = 6) {
   const pos = [];
@@ -239,6 +259,7 @@ function makeUniforms() {
     uFuzz: v4(),
     uBallSpikes: v4(),
     uFlicker: { value: 0 },
+    uMotion: v4(),
     uCrown: v4(),
     uCrownLean: { value: 0 },
     uJaw: v4(),
@@ -345,6 +366,23 @@ export function createFeelingBot(container, options = {}) {
   body.add(mesh(bodySpikeGeometry(cone), mat(S.bodySpikes, bodyFade), 1));
   head.add(mesh(new THREE.SphereGeometry(1, 180, 130), mat(S.headSurface), 2));
   head.add(mesh(headSpikeGeometry(cone), mat(S.headSpikes), 3));
+
+  // Accents: a point cloud around the head (see shaders.js).
+  const accentU = {
+    uAccA: { value: new THREE.Vector4() },
+    uAccB: { value: new THREE.Vector4(0, 0, 0, 1) },
+    uAccC: { value: new THREE.Vector4(0, 1, 1, 1) },
+    uAccColor: { value: new THREE.Color() },
+    uAccColor2: { value: new THREE.Color() },
+  };
+  const accentPoints = new THREE.Points(
+    accentGeometry(),
+    new THREE.ShaderMaterial({ uniforms: accentU, vertexShader: S.accents.vertex, fragmentShader: S.accents.fragment, transparent: true, depthWrite: false }),
+  );
+  accentPoints.frustumCulled = false;
+  accentPoints.renderOrder = 6;
+  scene.add(accentPoints);
+  const accentCentre = new THREE.Vector3();
 
   const eyes = [-1, 1].map((side) => {
     const m = new THREE.ShaderMaterial({
@@ -465,6 +503,8 @@ export function createFeelingBot(container, options = {}) {
   };
   let timeScale = finite(options.timeScale ?? 1, 0, 10, 1);
   let contextLost = false;
+  let motionClock = 0;
+  let accentClock = 0;
   let paused = false;
   const pending = new Set(); // cleanup for snapshots and recordings in flight
 
@@ -487,6 +527,28 @@ export function createFeelingBot(container, options = {}) {
     const Sp = F.spikes;
     U.uFuzz.value.set(Sp.fuzz, Sp.jitter, Sp.ball, params.bodySpikes);
     U.uFlicker.value = Sp.flicker;
+    const calmer = reducedMotion() ? 0.3 : 1;
+    const M = Sp.motion;
+    motionClock += dt * M.speed * calmer;
+    const sm = params.spikeMotion * calmer;
+    U.uMotion.value.set(M.wave * sm, M.pulse * sm, M.bristle * sm, motionClock);
+
+    // Accents
+    const A = F.accents;
+    accentClock += dt * A.speed * (reducedMotion() ? 0.4 : 1);
+    accentU.uAccA.value.set(A.orbit, A.sparkle, A.rings, A.rise);
+    accentU.uAccB.value.set(A.fall, A.burst, A.halo, A.size);
+    const e = U.uMorph.value;
+    const ballScale = Math.max(0.5, U.uBallR.value * 1.1);
+    const pixelScale = (canvas.height * 0.5) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    accentU.uAccC.value.set(accentClock, 1 + (ballScale - 1) * e, params.accents, pixelScale);
+    accentU.uAccColor.value.setRGB(A.color[0], A.color[1], A.color[2]);
+    accentU.uAccColor2.value.setRGB(A.color2[0], A.color2[1], A.color2[2]);
+    accentCentre.set(0, BALL_C.y * e, 0);
+    head.updateWorldMatrix(true, false);
+    head.localToWorld(accentCentre);
+    accentPoints.position.copy(accentCentre);
+    accentPoints.visible = params.accents > 0;
     U.uCrown.value.set(Sp.crown.length, Sp.crown.density, Sp.crown.spread, Sp.crown.thickness);
     U.uCrownLean.value = Sp.crown.lean;
     U.uJaw.value.set(Sp.jaw.length, Sp.jaw.density, Sp.jaw.thickness, Sp.jaw.lean);

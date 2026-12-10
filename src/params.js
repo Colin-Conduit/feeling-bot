@@ -5,6 +5,7 @@ export const SECTIONS = [
   { id: 'feeling', label: 'Feeling' },
   { id: 'ball', label: 'Ball and spikes' },
   { id: 'shape', label: 'Shape' },
+  { id: 'extras', label: 'Motion and accents' },
 ];
 
 export const PARAMS = [
@@ -21,6 +22,8 @@ export const PARAMS = [
   { key: 'headHeight', label: 'Head height', section: 'shape', type: 'range', min: 0.5, max: 1.5, step: 0.01, value: 1, unit: '×' },
   { key: 'neckWidth', label: 'Neck width', section: 'shape', type: 'range', min: 0.5, max: 1.8, step: 0.01, value: 1, unit: '×' },
   { key: 'shoulderWidth', label: 'Shoulder width', section: 'shape', type: 'range', min: 0.5, max: 1.5, step: 0.01, value: 1, unit: '×' },
+  { key: 'spikeMotion', label: 'Spike motion', section: 'extras', type: 'range', min: 0, max: 2, step: 0.05, value: 1, unit: '×' },
+  { key: 'accents', label: 'Accents', section: 'extras', type: 'range', min: 0, max: 2, step: 0.05, value: 1, unit: '×' },
 ];
 
 // Null prototype: "constructor", "__proto__" or "toString" are not parameters.
