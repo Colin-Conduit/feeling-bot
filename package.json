@@ -1,0 +1,48 @@
+{
+  "name": "feeling-bot",
+  "version": "0.1.0",
+  "description": "An animated WebGL bot with ten feelings: a dotted, spiky, colour-flowing head that morphs into a thinking ball. Embed it with one function or a <feeling-bot> element, and export any bot you design as HTML, React or JSON.",
+  "type": "module",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/Colin-Conduit/feeling-bot.git" },
+  "homepage": "https://colin-conduit.github.io/feeling-bot/",
+  "bugs": { "url": "https://github.com/Colin-Conduit/feeling-bot/issues" },
+  "keywords": ["webgl", "three", "avatar", "bot", "emotion", "animation", "custom-element", "ai", "assistant"],
+  "main": "./dist/lib/feeling-bot.js",
+  "module": "./dist/lib/feeling-bot.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./dist/lib/feeling-bot.js"
+    },
+    "./source": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist/lib", "src", "README.md", "LICENSE"],
+  "sideEffects": ["./src/element.js", "./src/index.js", "./dist/lib/feeling-bot.js"],
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && vite build --mode lib",
+    "preview": "vite preview",
+    "test": "node --test --test-reporter=spec tests/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "check": "npm test && npm run typecheck && npm run build",
+    "prepublishOnly": "npm run check"
+  },
+  "peerDependencies": {
+    "three": ">=0.170.0"
+  },
+  "devDependencies": {
+    "three": "0.170.0",
+    "typescript": "5.9.3",
+    "vite": "6.4.6"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
