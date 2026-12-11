@@ -4,10 +4,10 @@ An animated WebGL bot with ten feelings. Drop it into any web page or app,
 pick a feeling, and it changes colour, face, pose and spikes to match. Press
 space and its head shrinks into a spiky jelly ball while it "thinks".
 
-![Feeling Bot cycling through its ten feelings, turning into the ball and back, and changing sliders in the Controls panel](https://raw.githubusercontent.com/Colin-Conduit/feeling-bot/main/docs/demo.gif)
+![Feeling Bot cycling through its ten feelings, turning into the ball and back, and changing sliders in the Controls panel](docs/demo.gif)
 
 **[Live demo](https://colin-conduit.github.io/feeling-bot/)** ·
-[Demo video (MP4, 26 s)](https://raw.githubusercontent.com/Colin-Conduit/feeling-bot/main/docs/demo.mp4) ·
+[Demo video (MP4, 26 s)](docs/demo.mp4) ·
 `npm install feeling-bot three`
 
 The feelings: **Calm, Warm, Listening, Curious, Thinking, Unsure, Delighted,
@@ -93,7 +93,7 @@ Preset the demo with a link, for example
   JSON config, or a sprite sheet of every feeling.
 - TypeScript types included. Configs from strangers are validated before use.
 
-![All ten feelings](https://raw.githubusercontent.com/Colin-Conduit/feeling-bot/main/docs/feelings.png)
+![All ten feelings](docs/feelings.png)
 
 ## Export a bot for your app
 
@@ -314,8 +314,9 @@ painted onto the face, with a soft glow.
 
 ## Credits
 
-The look is inspired by a bot UI seen in a demo clip shared on X. This is an
-independent implementation written from scratch; no code or assets were copied.
+The look is inspired by the bot UI [@alanomrv shared on X](https://x.com/alanomrv/status/2130294575193641092).
+This is an independent implementation written from scratch from that clip; no
+code or assets were copied.
 
 ## Licence
 
