@@ -12,8 +12,18 @@ Only the latest published version gets fixes.
 
 ## What this package does and does not do
 
-- It runs entirely in the browser. It makes no network requests, stores
-  nothing, and collects no data.
+- It runs entirely in the browser. It makes no network requests and collects
+  no data.
+- The bot itself stores nothing. The optional UI features save a few settings
+  in `localStorage` under `feeling-bot:` keys (theme, favourites, feelings you
+  designed, sound settings; the README lists them all). They never leave the
+  browser.
+- The microphone is used only after the user turns it on (the Sound group or
+  the M key), or when your own code calls `listenToMicrophone`. The sound
+  level is worked out in the browser and thrown away. Nothing is recorded.
+- A share link keeps the config in the URL fragment (`#fb=…`), which browsers
+  do not send to servers. A link is untrusted input: it is size-limited and
+  goes through the same checks as a config file.
 - Configs and feeling definitions are treated as untrusted input: unknown keys
   are dropped, numbers must be finite and are clamped, colours must be hex,
   names are short plain text, and JSON is size-limited. An invalid config
@@ -43,4 +53,5 @@ frame-ancestors 'self'
 ```
 
 Recommended companion headers: `X-Content-Type-Options: nosniff`,
-`Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
+`Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+(use `microphone=(self)` if you want the bot to react to the microphone).

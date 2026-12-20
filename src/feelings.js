@@ -2,6 +2,8 @@
 // feeling only needs the values it changes. Units are "head units": the
 // head is 2 tall (y from -1 to 1) and about 1.6 wide.
 
+import { EXTRA_FEELINGS } from './feelings-extra.js';
+
 /** Every number a feeling can set, with its neutral value. */
 export const BASE_FEELING = {
   id: 'base',
@@ -87,8 +89,8 @@ function layer(color, threshold, bias = [0, 0, 0], scale = 1, softness = 0.22, s
   return { color, threshold, bias, scale, softness, speed };
 }
 
-/** The ten feelings, in dropdown and keyboard order (1-9, then 0). */
-export const FEELINGS = [
+/** The ten original feelings, in keyboard order (1-9, then 0). */
+const CORE_FEELINGS = [
   {
     id: 'calm',
     name: 'Calm',
@@ -302,6 +304,12 @@ export const FEELINGS = [
     pose: { pitch: 0.36, lift: -0.24, roll: 0.06, sway: 0.02, swaySpeed: 0.25 },
   },
 ];
+
+/**
+ * Every built-in feeling: the original ten first (their order and the 1-0
+ * keys never change), then the extra pack from feelings-extra.js.
+ */
+export const FEELINGS = [...CORE_FEELINGS, ...EXTRA_FEELINGS];
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const BLOCKED = new Set(['__proto__', 'constructor', 'prototype']);

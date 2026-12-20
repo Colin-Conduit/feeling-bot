@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FEELINGS, resolveFeeling, blendFeelings, findFeeling } from './feelings.js';
+import { FEELINGS, BASE_FEELING, mergeDeep, resolveFeeling, blendFeelings, findFeeling } from './feelings.js';
 import { defaultParams, coerceParam, isParam } from './params.js';
 import { CONFIG_VERSION, normalizeConfig, feelingFromConfig, changedParams } from './config.js';
 import * as S from './shaders.js';
@@ -506,6 +506,10 @@ export function createFeelingBot(container, options = {}) {
   let motionClock = 0;
   let accentClock = 0;
   let paused = false;
+  // A 0..1 "loudness" from outside (a microphone, speech, a chat stream). It
+  // livens the spikes, accents and bounce without touching the parameters.
+  let energyTarget = 0;
+  let energy = 0;
   const pending = new Set(); // cleanup for snapshots and recordings in flight
 
   const tmp = new THREE.Vector3();
@@ -531,11 +535,12 @@ export function createFeelingBot(container, options = {}) {
     const M = Sp.motion;
     motionClock += dt * M.speed * calmer;
     const sm = params.spikeMotion * calmer;
-    U.uMotion.value.set(M.wave * sm, M.pulse * sm, M.bristle * sm, motionClock);
+    const live = energy * calmer;
+    U.uMotion.value.set(M.wave * sm * (1 + live), (M.pulse + 0.25 * live) * sm, (M.bristle + 0.3 * live) * sm, motionClock);
 
     // Accents
     const A = F.accents;
-    accentClock += dt * A.speed * (reducedMotion() ? 0.4 : 1);
+    accentClock += dt * A.speed * (reducedMotion() ? 0.4 : 1) * (1 + energy);
     accentU.uAccA.value.set(A.orbit, A.sparkle, A.rings, A.rise);
     accentU.uAccB.value.set(A.fall, A.burst, A.halo, A.size);
     const e = U.uMorph.value;
@@ -688,7 +693,8 @@ export function createFeelingBot(container, options = {}) {
     const sw2 = Math.sin(time * P.swaySpeed * Math.PI * 1.37 + 1.3);
     const wob = P.wobble * Math.sin(time * 3.1) * (0.6 + 0.4 * Math.sin(time * 0.9));
     const trem = P.tremble * (Math.sin(time * 37) + Math.sin(time * 23.3));
-    const bounce = P.bounce * Math.abs(Math.sin(time * Math.PI * 1.6));
+    energy = damp(energy, energyTarget, energyTarget > energy ? 18 : 6, dt);
+    const bounce = P.bounce * Math.abs(Math.sin(time * Math.PI * 1.6)) + (reducedMotion() ? 0 : 0.035 * energy);
     const breathe = 0.008 * Math.sin(time * 1.3);
     const jellyRoll = 0.3 * jelly * Math.sin(time * 5.2);
     const jellyPitch = 0.15 * jelly * Math.sin(time * 4.1 + 1);
@@ -856,6 +862,43 @@ export function createFeelingBot(container, options = {}) {
       if (key === 'feeling') return feelings[index].name;
       if (key === 'thinking') return thinking;
       return isParam(key) ? params[key] : undefined;
+    },
+    /** A 0..1 level from outside (mic, speech, typing). It decays on its own only if you set it back to 0. */
+    get energy() {
+      return energyTarget;
+    },
+    setEnergy(v) {
+      energyTarget = finite(v, 0, 1, 0);
+      return api;
+    },
+    /**
+     * The full definition of a feeling (every field, hex colours), as you
+     * would pass to addFeeling. Defaults to the current feeling. Null if missing.
+     */
+    feelingDef(key = index) {
+      const i = findFeeling(feelings, key);
+      if (i < 0) return null;
+      const def = feelingFromConfig(sources[i]);
+      const full = mergeDeep(BASE_FEELING, def);
+      full.id = def.id;
+      full.name = def.name;
+      return full;
+    },
+    /** Remove a feeling. The last one cannot be removed. */
+    removeFeeling(key) {
+      const i = findFeeling(feelings, key);
+      if (i < 0 || feelings.length < 2) return api;
+      feelings.splice(i, 1);
+      sources.splice(i, 1);
+      const wasCurrent = i === index;
+      if (i < index || index >= feelings.length) index = Math.max(0, index - 1);
+      emit('feelings', api.feelings);
+      if (wasCurrent) {
+        fromState = state;
+        blendT = 0;
+        emit('feeling', api.feeling);
+      }
+      return api;
     },
     /** Add a feeling (same shape as the entries in feelings.js). */
     addFeeling(def, at = feelings.length) {
