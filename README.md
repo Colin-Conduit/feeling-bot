@@ -7,6 +7,7 @@ space and its head shrinks into a spiky jelly ball while it "thinks".
 ![Feeling Bot changing feelings from the keyboard, the gallery and the command palette, turning into the ball and back, switching themes, having a feeling redesigned, and reacting to a typed message](docs/demo.gif)
 
 **[Live demo](https://colin-conduit.github.io/feeling-bot/)** ·
+[Launch video (MP4, 33 s)](docs/launch.mp4) ·
 [Demo video (MP4, 34 s)](docs/demo.mp4) ·
 `npm install feeling-bot three`
 
