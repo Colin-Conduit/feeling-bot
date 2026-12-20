@@ -1,7 +1,7 @@
 {
   "name": "feeling-bot",
   "version": "0.1.0",
-  "description": "An animated WebGL bot with ten feelings: a dotted, spiky, colour-flowing head that morphs into a thinking ball. Embed it with one function or a <feeling-bot> element, and export any bot you design as HTML, React or JSON.",
+  "description": "An animated WebGL bot with 26 feelings: a dotted, spiky, colour-flowing head that morphs into a thinking ball. Switch on its all-in-one UI with one attribute (aio), or embed it with one function or a <feeling-bot> element, and export any bot you design as HTML, React or JSON.",
   "type": "module",
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/Colin-Conduit/feeling-bot.git" },

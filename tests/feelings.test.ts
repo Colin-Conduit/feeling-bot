@@ -5,8 +5,9 @@ import { PARAMS, defaultParams, coerceParam, formatParam } from '../src/params.j
 
 const ORDER = ['Calm', 'Warm', 'Listening', 'Curious', 'Thinking', 'Unsure', 'Delighted', 'Startled', 'Angry', 'Deflated'];
 
-test('ten feelings in dropdown order', () => {
-  assert.deepEqual(FEELINGS.map((f) => f.name), ORDER);
+test('the first ten feelings keep their order (keys 1-0)', () => {
+  assert.deepEqual(FEELINGS.slice(0, 10).map((f) => f.name), ORDER);
+  assert.equal(new Set(FEELINGS.map((f) => f.id)).size, FEELINGS.length);
 });
 
 test('every feeling resolves to the full base shape', () => {
@@ -37,7 +38,8 @@ test('findFeeling by name, id, index', () => {
   assert.equal(findFeeling(list, 'Deflated'), 9);
   assert.equal(findFeeling(list, 3), 3);
   assert.equal(findFeeling(list, 'nope'), -1);
-  assert.equal(findFeeling(list, 10), -1);
+  assert.equal(findFeeling(list, 'sleepy'), 10);
+  assert.equal(findFeeling(list, list.length), -1);
 });
 
 test('custom feelings only need what they change', () => {

@@ -1,23 +1,13 @@
 import { PARAMS, SECTIONS, formatParam } from '../params.js';
 import { ICONS } from './icons.js';
-
-const h = (tag, attrs = {}, ...kids) => {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') el.className = v;
-    else if (k === 'html') el.innerHTML = v;
-    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
-  }
-  for (const kid of kids) if (kid != null) el.append(kid);
-  return el;
-};
+import { h, escapeHtml } from './dom.js';
 
 let uid = 0;
 
 /**
  * The Controls panel: feeling picker, toggles and sliders, bound to a bot.
- * @returns {{ el: HTMLElement, open(): void, close(): void, toggle(): void, isOpen(): boolean, destroy(): void }}
+ * Every group is a <details class="fold"> so a long panel stays scannable.
+ * @returns {{ el: HTMLElement, open(): void, close(): void, toggle(): void, isOpen(): boolean, addSection(title: string, el: Node, opts?: { open?: boolean }): HTMLDetailsElement, destroy(): void }}
  */
 export function createControls(host, bot, { onOpenChange, share, exportTools } = {}) {
   const id = `fb${++uid}`;
@@ -109,6 +99,14 @@ export function createControls(host, bot, { onOpenChange, share, exportTools } =
   document.addEventListener('pointerdown', outside, true);
   offs.push(() => document.removeEventListener('pointerdown', outside, true));
 
+  /** A collapsible group in the panel body. */
+  const fold = (label, open = true, ...kids) => {
+    const d = h('details', { class: 'fold', open }, h('summary', {}, h('span', {}, label)), h('div', { class: 'fold-body' }, ...kids));
+    d.querySelector('summary').insertAdjacentHTML('beforeend', ICONS.chevron);
+    body.append(d);
+    return d.lastElementChild;
+  };
+
   // --- rows -----------------------------------------------------------------
   const sliders = {};
   const toggles = {};
@@ -134,14 +132,13 @@ export function createControls(host, bot, { onOpenChange, share, exportTools } =
   };
 
   SECTIONS.forEach((s, si) => {
-    if (si) body.append(h('hr', { class: 'sep' }));
-    body.append(h('div', { class: 'section' }, s.label));
+    const group = fold(s.label, si === 0);
     if (s.id === 'feeling') {
-      body.append(h('div', { class: 'row select' }, h('span', { class: 'label' }, 'Feeling (1 to 0, arrows)'), selBtn));
-      body.append(toggleRow('thinking', 'Think it over (space)', () => bot.thinking, (v) => bot.setThinking(v)));
+      group.append(h('div', { class: 'row select' }, h('span', { class: 'label' }, 'Feeling (1 to 0, arrows)'), selBtn));
+      group.append(toggleRow('thinking', 'Think it over (space)', () => bot.thinking, (v) => bot.setThinking(v)));
     }
     for (const p of PARAMS.filter((q) => q.section === s.id)) {
-      body.append(p.type === 'toggle' ? toggleRow(p.key, p.label, () => bot.get(p.key), (v) => bot.set(p.key, v)) : sliderRow(p));
+      group.append(p.type === 'toggle' ? toggleRow(p.key, p.label, () => bot.get(p.key), (v) => bot.set(p.key, v)) : sliderRow(p));
     }
   });
 
@@ -154,9 +151,9 @@ export function createControls(host, bot, { onOpenChange, share, exportTools } =
       clip.disabled = on;
       clip.textContent = on ? 'Recording…' : 'Record clip';
     }));
-    body.append(
-      h('hr', { class: 'sep' }),
-      h('div', { class: 'section' }, 'Share'),
+    fold(
+      'Share',
+      false,
       h('div', { class: 'share' }, png, clip),
       h('div', { class: 'hint' }, 'S saves a PNG, R records a 6 second clip for X. C shows or hides this panel.'),
     );
@@ -174,9 +171,9 @@ export function createControls(host, bot, { onOpenChange, share, exportTools } =
       file.value = '';
       if (f) exportTools.importFile(f);
     });
-    body.append(
-      h('hr', { class: 'sep' }),
-      h('div', { class: 'section' }, 'Export'),
+    fold(
+      'Export',
+      false,
       h(
         'div',
         { class: 'share export' },
@@ -225,6 +222,11 @@ export function createControls(host, bot, { onOpenChange, share, exportTools } =
       panel.hidden ? api.open() : api.close();
     },
     closeMenu,
+    /** Add a collapsible group to the end of the panel. Returns its <details>. */
+    addSection(title, el, { open = false } = {}) {
+      const inner = fold(title, open, el);
+      return inner.parentElement;
+    },
     destroy() {
       offs.forEach((f) => f());
       panel.remove();
@@ -232,8 +234,4 @@ export function createControls(host, bot, { onOpenChange, share, exportTools } =
     },
   };
   return api;
-}
-
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }

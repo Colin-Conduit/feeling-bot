@@ -3,15 +3,12 @@ import { createControls } from './ui/controls.js';
 import { CSS, TITLE_FONT, ensureFont } from './ui/styles.js';
 import { ICONS } from './ui/icons.js';
 import { PARAMS } from './params.js';
-import { normalizeConfig, embedCode, toSafeJson } from './config.js';
+import { normalizeConfig, embedCode, toSafeJson, EMBED_FORMATS } from './config.js';
+import { FEATURES } from './ui/features/index.js';
+import { createCommands } from './ui/commands.js';
+import { store } from './ui/dom.js';
 
 const PKG_VERSION = typeof __FEELING_BOT_VERSION__ === 'string' ? __FEELING_BOT_VERSION__ : 'latest';
-const FORMATS = [
-  ['html', 'HTML'],
-  ['react', 'React'],
-  ['js', 'JavaScript'],
-  ['json', 'JSON config'],
-];
 
 const PANEL_SPACE = 340 + 32; // panel width plus its margins
 
@@ -42,6 +39,10 @@ export function download(blob, name) {
  *   keyboard              listen to keys on the whole page (1-0, arrows, space, C, S, R)
  *   share                 add Save PNG / Record clip to the panel
  *   export                add Embed code / config / sprite sheet tools to the panel
+ *   theme="light|dark|auto" colours of the page and panels
+ *   aio                   switch on every optional feature, or pick some:
+ *   features="gallery dock palette"   any of theme gallery editor assistant audio share dock palette
+ *                         (see ui/features/index.js)
  *
  * A config can also sit inside the element (it is read once, when connected):
  *   <feeling-bot><script type="application/json">{ "feeling": "warm" }</script></feeling-bot>
@@ -81,7 +82,13 @@ export class FeelingBotElement extends HTMLElement {
     if (this._bot) return;
     ensureFont();
     const root = this.shadowRoot;
-    root.innerHTML = `<style>${CSS}</style><div class="stage" part="stage"></div>`;
+    // Features are named in their own list, never by bare attributes, so the
+    // older "share" and a styling "theme" keep meaning what they always did.
+    const wanted = new Set((this.getAttribute('features') || '').toLowerCase().split(/[\s,]+/));
+    const features = FEATURES.filter((f) => this.hasAttribute('aio') || wanted.has(f.name));
+    this._features = new Set(features.map((f) => f.name));
+    root.innerHTML = `<style>${CSS}${features.map((f) => f.css || '').join('\n')}</style><div class="stage" part="stage"></div>`;
+    this._commands = createCommands();
     const stage = root.querySelector('.stage');
     const heading = this.hasAttribute('heading');
     const inline = this._inlineConfig();
@@ -100,7 +107,9 @@ export class FeelingBotElement extends HTMLElement {
     this._bot = bot;
 
     if (heading) this._buildHeading(root, bot);
-    if (this.hasAttribute('controls')) this._buildControls(root, bot);
+    if (this.hasAttribute('controls') || features.length) this._buildControls(root, bot);
+    this._registerCommands(bot);
+    this._mountFeatures(root, bot, features);
     if (this.hasAttribute('keyboard')) this._bindKeys(bot);
 
     this._offs.push(
@@ -121,6 +130,7 @@ export class FeelingBotElement extends HTMLElement {
     this._offs.forEach((f) => f());
     this._offs = [];
     this._controls?.destroy();
+    this._commands = null;
     this._bot?.destroy();
     this._bot = null;
     this._controls = null;
@@ -150,6 +160,64 @@ export class FeelingBotElement extends HTMLElement {
       console.warn(err.message);
       return {};
     }
+  }
+
+  /** The command registry (see ui/commands.js). Null until connected. */
+  get commands() {
+    return this._commands || null;
+  }
+
+  /** The built-in actions, so the palette and dock can list and run them. */
+  _registerCommands(bot) {
+    const c = this._commands;
+    const share = () => this.hasAttribute('share') || this._features.has('share');
+    const exp = () => this.hasAttribute('export') || this.hasAttribute('aio');
+    const add = (cmd) => this._offs.push(c.register(cmd));
+    add({ id: 'feeling.next', title: 'Next feeling', group: 'Feelings', keys: '→', run: () => bot.next() });
+    add({ id: 'feeling.prev', title: 'Previous feeling', group: 'Feelings', keys: '←', run: () => bot.prev() });
+    add({ id: 'thinking.toggle', title: 'Think it over (head to ball)', group: 'Feelings', keys: 'Space', run: () => bot.toggleThinking() });
+    add({ id: 'controls.toggle', title: 'Show or hide the Controls panel', group: 'View', keys: 'C', run: () => this._controls?.toggle(), when: () => !!this._controls });
+    add({ id: 'share.png', title: 'Save a PNG', group: 'Share', keys: 'S', run: () => this.savePng(), when: share });
+    add({ id: 'share.clip', title: 'Record a 6 second clip', group: 'Share', keys: 'R', run: () => this.recordClip(), when: share });
+    add({ id: 'export.code', title: 'Embed code for this bot', group: 'Export', keys: 'E', run: () => this.openExport(), when: exp });
+    add({ id: 'export.config', title: 'Download the config file', group: 'Export', run: () => this.downloadConfig(), when: exp });
+    add({ id: 'export.sheet', title: 'Save a sprite sheet of every feeling', group: 'Export', run: () => this.saveSheet(), when: exp });
+  }
+
+  _mountFeatures(root, bot, features) {
+    const on = new Set(features.map((f) => f.name));
+    const ctx = {
+      host: this,
+      root,
+      bot,
+      commands: this._commands,
+      controls: this._controls || null,
+      addSection: (title, el, opts) => (this._controls ? this._controls.addSection(title, el, opts) : null),
+      toast: (text) => this._toast(text),
+      store,
+      actions: {
+        savePng: () => this.savePng(),
+        recordClip: (s) => this.recordClip(s),
+        openExport: (f) => this.openExport(f),
+        downloadConfig: () => this.downloadConfig(),
+        importConfig: (x) => this.importConfig(x),
+        saveSheet: (o) => this.saveSheet(o),
+      },
+      has: (name) => on.has(name),
+    };
+    for (const f of features) {
+      try {
+        const off = f.mount(ctx);
+        if (typeof off === 'function') this._offs.push(off);
+      } catch (err) {
+        console.warn(`feeling-bot: the "${f.name}" feature failed to start`, err);
+      }
+    }
+  }
+
+  /** A design token from the stylesheet, like "--fb-ink". */
+  _token(name, fallback) {
+    return getComputedStyle(this).getPropertyValue(name).trim() || fallback;
   }
 
   _quiet(fn) {
@@ -194,14 +262,23 @@ export class FeelingBotElement extends HTMLElement {
         swapTimer = setTimeout(() => {
           title.textContent = f.name;
           title.classList.remove('swap');
+          place(this._layout);
         }, 140);
       }),
     );
 
     const place = (L) => {
       const s = L.scale;
-      const size = Math.round(92 * s);
+      let size = Math.round(92 * s);
       title.style.fontSize = `${size}px`;
+      // Long names (Embarrassed, Mischievous) shrink to stay on the page.
+      const room = (L.compact ? L.width : L.headX - 242 * s) - 16;
+      const wide = title.offsetWidth;
+      this._titleScale = wide > room && room > 0 ? room / wide : 1;
+      if (this._titleScale < 1) {
+        size = Math.floor(size * this._titleScale);
+        title.style.fontSize = `${size}px`;
+      }
       if (L.compact) {
         wrap.style.cssText = `left:${L.headX}px;top:${L.headY - L.unit * 2.05}px;right:auto;transform:translate(-50%,-50%);align-items:center`;
         if (arrows) arrows.style.cssText = `position:absolute;left:${L.headX}px;top:${L.headY - L.unit * 2.05 + size * 0.62}px;transform:translateX(-50%)`;
@@ -229,9 +306,10 @@ export class FeelingBotElement extends HTMLElement {
     const opener = document.createElement('button');
     opener.className = 'opener';
     opener.innerHTML = `Controls <kbd>C</kbd>`;
-    const share = this.hasAttribute('share') ? { png: () => this.savePng(), clip: () => this.recordClip() } : null;
+    // The share feature brings a fuller group, which replaces this basic one.
+    const share = this.hasAttribute('share') && !this._features.has('share') ? { png: () => this.savePng(), clip: () => this.recordClip() } : null;
     const syncInset = (open) => bot.setInset(open && this.clientWidth > 520 ? PANEL_SPACE : 0);
-    const exportTools = this.hasAttribute('export')
+    const exportTools = this.hasAttribute('export') || this.hasAttribute('aio')
       ? {
           code: () => this.openExport(),
           config: () => this.downloadConfig(),
@@ -251,7 +329,7 @@ export class FeelingBotElement extends HTMLElement {
     opener.addEventListener('click', () => controls.open());
     root.append(controls.el, controls.menu, opener);
     this._controls = controls;
-    if (this.getAttribute('controls') !== 'closed') controls.open();
+    if (this.hasAttribute('controls') && this.getAttribute('controls') !== 'closed') controls.open();
     else opener.hidden = false;
   }
 
@@ -270,12 +348,17 @@ export class FeelingBotElement extends HTMLElement {
         if (target?.tagName === 'BUTTON' || target?.getAttribute?.('role') === 'listbox') return;
         bot.toggleThinking();
       } else if ((k === 'c' || k === 'C') && this._controls) this._controls.toggle();
-      else if ((k === 's' || k === 'S') && this.hasAttribute('share')) this.savePng();
-      else if ((k === 'r' || k === 'R') && this.hasAttribute('share')) this.recordClip();
-      else if ((k === 'e' || k === 'E') && this.hasAttribute('export')) this.openExport();
+      else if (k === 's' || k === 'S') this._commands.run('share.png');
+      else if (k === 'r' || k === 'R') this._commands.run('share.clip');
+      else if (k === 'e' || k === 'E') this._commands.run('export.code');
       else if (k === 'Escape' && this._dialog && !this._dialog.hidden) this.closeExport();
       else if (k === 'Escape' && this._controls) this._controls.closeMenu(false);
-      else return;
+      else {
+        // Anything else: a command a feature registered with this key.
+        const cmd = k.length === 1 ? this._commands.byKey(k) : null;
+        if (!cmd) return;
+        cmd.run();
+      }
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
@@ -285,12 +368,13 @@ export class FeelingBotElement extends HTMLElement {
   /** Draws the title onto captured frames, so a PNG or clip reads on its own. */
   _overlay() {
     if (!this._title) return null;
+    const ink = this._token('--fb-ink', '#0a0a0a');
     return (ctx, w, h, L) => {
       const pr = L.pixelRatio;
       const s = L.scale;
       ctx.save();
-      ctx.fillStyle = '#0a0a0a';
-      ctx.font = `${92 * s * pr}px ${TITLE_FONT}`;
+      ctx.fillStyle = ink;
+      ctx.font = `${92 * s * pr * (this._titleScale || 1)}px ${TITLE_FONT}`;
       ctx.textBaseline = 'middle';
       if (L.compact) {
         ctx.textAlign = 'center';
@@ -399,7 +483,7 @@ export class FeelingBotElement extends HTMLElement {
     const tabs = document.createElement('div');
     tabs.className = 'tabs';
     tabs.setAttribute('role', 'tablist');
-    for (const [id, label] of FORMATS) {
+    for (const [id, label] of EMBED_FORMATS) {
       const t = document.createElement('button');
       t.type = 'button';
       t.setAttribute('role', 'tab');
@@ -431,8 +515,7 @@ export class FeelingBotElement extends HTMLElement {
     save.textContent = 'Download';
     save.addEventListener('click', () => {
       const f = this._format;
-      const name = { html: 'feeling-bot.html', react: 'FeelingBot.jsx', js: 'feeling-bot.js', json: 'feeling-bot.json' }[f];
-      const type = { html: 'text/html', react: 'text/javascript', js: 'text/javascript', json: 'application/json' }[f];
+      const [, , name, type] = EMBED_FORMATS.find((x) => x[0] === f) || EMBED_FORMATS[0];
       download(new Blob([text.value], { type }), name);
     });
     actions.append(copy, save);
@@ -464,7 +547,7 @@ export class FeelingBotElement extends HTMLElement {
     if (!this._bot) return;
     try {
       const id = this._bot.feeling.id;
-      const blob = await this._bot.snapshot({ overlay: this._overlay() });
+      const blob = await this._bot.snapshot({ overlay: this._overlay(), background: this._token('--fb-page', '#ffffff') });
       if (!this._bot) return;
       download(blob, `feeling-bot-${id}.png`);
       this._toast('Saved PNG');
@@ -480,7 +563,7 @@ export class FeelingBotElement extends HTMLElement {
     this._toast(`Recording ${seconds} s…`);
     try {
       const id = this._bot.feeling.id;
-      const blob = await this._bot.record({ seconds, overlay: this._overlay() });
+      const blob = await this._bot.record({ seconds, overlay: this._overlay(), background: this._token('--fb-page', '#ffffff') });
       if (!this._bot) return;
       const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
       download(blob, `feeling-bot-${id}.${ext}`);
